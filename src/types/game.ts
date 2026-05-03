@@ -16,6 +16,8 @@ export interface Player extends GameObject {
   isCrouching: boolean
   life: number
   maxLife: number
+  isInvincible: boolean
+  invincibleTimer: number
 }
 
 export interface Obstacle extends GameObject {

@@ -15,7 +15,8 @@ import {
   LEVEL_CONFIGS,
   INITIAL_LIFE,
   COUNTDOWN_TIME,
-  COMBO_BONUS_MULTIPLIER
+  COMBO_BONUS_MULTIPLIER,
+  INVINCIBLE_DURATION
 } from './constants'
 import { getLaneX, checkCollision, getRandomLane, randomInt } from './utils'
 
@@ -70,7 +71,9 @@ export class GameEngine {
       isJumping: false,
       isCrouching: false,
       life: INITIAL_LIFE,
-      maxLife: INITIAL_LIFE
+      maxLife: INITIAL_LIFE,
+      isInvincible: false,
+      invincibleTimer: 0
     })
   }
 
@@ -111,6 +114,9 @@ export class GameEngine {
     this.player.isJumping = false
     this.player.isCrouching = false
     this.player.life = INITIAL_LIFE
+    this.player.maxLife = INITIAL_LIFE
+    this.player.isInvincible = false
+    this.player.invincibleTimer = 0
     this.player.height = PLAYER_HEIGHT
 
     this.obstacles = []
@@ -154,6 +160,14 @@ export class GameEngine {
         this.player.y = groundY
         this.player.velocityY = 0
         this.player.isJumping = false
+      }
+    }
+
+    if (this.player.isInvincible) {
+      this.player.invincibleTimer -= deltaTime
+      if (this.player.invincibleTimer <= 0) {
+        this.player.isInvincible = false
+        this.player.invincibleTimer = 0
       }
     }
 
@@ -249,7 +263,7 @@ export class GameEngine {
 
   private checkCollisions(): void {
     for (const obstacle of this.obstacles) {
-      if (checkCollision(this.player, obstacle)) {
+      if (!this.player.isInvincible && checkCollision(this.player, obstacle)) {
         this.handleObstacleCollision(obstacle)
       }
     }
@@ -264,6 +278,8 @@ export class GameEngine {
   private handleObstacleCollision(obstacle: Obstacle): void {
     if (obstacle.damage > 0) {
       this.player.life -= obstacle.damage
+      this.player.isInvincible = true
+      this.player.invincibleTimer = INVINCIBLE_DURATION
       this.gameState.combo = 0
       this.onLifeChange?.()
 
@@ -470,7 +486,14 @@ export class GameEngine {
 
   private drawPlayer(): void {
     const ctx = this.ctx
-    const { x, y, width, height, isCrouching } = this.player
+    const { x, y, width, height, isCrouching, isInvincible, invincibleTimer } = this.player
+
+    if (isInvincible) {
+      const blinkRate = Math.floor(invincibleTimer / 8) % 2
+      if (blinkRate === 0) {
+        ctx.globalAlpha = 0.3
+      }
+    }
 
     ctx.fillStyle = '#FF6B6B'
     ctx.beginPath()
@@ -528,6 +551,8 @@ export class GameEngine {
     ctx.beginPath()
     ctx.roundRect(x + 18, y + (isCrouching ? 35 : 55), 8, 8, 2)
     ctx.fill()
+
+    ctx.globalAlpha = 1
   }
 
   private drawObstacles(): void {

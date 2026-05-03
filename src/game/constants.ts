@@ -36,3 +36,4 @@ export const LEVEL_CONFIGS: LevelConfig[] = [
 export const INITIAL_LIFE = 3
 export const COUNTDOWN_TIME = 3
 export const COMBO_BONUS_MULTIPLIER = 1.5
+export const INVINCIBLE_DURATION = 120
